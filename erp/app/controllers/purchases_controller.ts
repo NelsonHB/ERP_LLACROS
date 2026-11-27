@@ -18,6 +18,7 @@ type PurchaseItem = {
 
 type ParsedPurchase = {
   supplierId: number
+  taxIncluded: boolean
   documentType: string | null
   documentNumber: string | null
   notes: string | null
@@ -97,6 +98,10 @@ function parsePurchase(
 
   if (typeof raw.receiveNow !== 'boolean') {
     return { error: 'Selecciona guardar borrador o recibir compra.' }
+  }
+
+  if (raw.taxIncluded !== undefined && typeof raw.taxIncluded !== 'boolean') {
+    return { error: 'Indica si los costos ingresados incluyen IGV.' }
   }
 
   let documentType: string | null
@@ -181,6 +186,7 @@ function parsePurchase(
   return {
     data: {
       supplierId,
+      taxIncluded: raw.taxIncluded === true,
       documentType,
       documentNumber,
       notes,
@@ -310,6 +316,7 @@ const productIds: number[] = [
       movement_type: 'ENTRADA',
       reference_type: 'COMPRA',
       reference_id: purchaseId,
+      quantity,
       quantity_change: quantity,
       stock_before: before,
       stock_after: after,
@@ -442,30 +449,194 @@ export default class PurchasesController {
     }
   }
 
-  // GET /api/v1/purchases
-  async index({ response }: HttpContext) {
+  // GET /api/v1/purchases/dashboard
+  // Los indicadores se calculan sobre todas las compras, no sobre el límite del historial.
+  async dashboard({ response }: HttpContext) {
     try {
-      const rows = await db
-        .from('erp.purchases as pu')
-        .join('erp.suppliers as s', 's.id', 'pu.supplier_id')
+      const [summaryResult, suppliersResult, statusResult, monthlyResult, recentRows, reorderRows] = await Promise.all([
+        db.rawQuery(`
+          SELECT
+            COUNT(*)::int AS total_purchases,
+            COUNT(*) FILTER (WHERE status = 'BORRADOR')::int AS pending_purchases,
+            COUNT(*) FILTER (WHERE status = 'RECIBIDA')::int AS received_purchases,
+            COUNT(*) FILTER (WHERE status = 'ANULADA')::int AS cancelled_purchases,
+            COALESCE(SUM(total) FILTER (WHERE status = 'RECIBIDA'), 0)::text AS received_amount
+          FROM erp.purchases
+        `),
+        db.from('erp.suppliers').count('* as total'),
+        db.from('erp.purchases')
+          .select('status')
+          .count('* as count')
+          .groupBy('status'),
+        db.rawQuery(`
+          WITH months AS (
+            SELECT generate_series(
+              date_trunc('month', CURRENT_DATE) - interval '5 months',
+              date_trunc('month', CURRENT_DATE),
+              interval '1 month'
+            ) AS month_start
+          )
+          SELECT
+            to_char(months.month_start, 'YYYY-MM') AS month,
+            COUNT(p.id)::int AS purchase_count,
+            COALESCE(SUM(p.total) FILTER (WHERE p.status = 'RECIBIDA'), 0)::text AS received_amount
+          FROM months
+          LEFT JOIN erp.purchases p
+            ON p.purchase_date >= months.month_start
+            AND p.purchase_date < months.month_start + interval '1 month'
+          GROUP BY months.month_start
+          ORDER BY months.month_start
+        `),
+        db.from('erp.purchases as pu')
+          .join('erp.suppliers as s', 's.id', 'pu.supplier_id')
+          .select(
+            'pu.id', 'pu.purchase_number', 'pu.purchase_date', 'pu.status',
+            'pu.total', 's.business_name as supplier_name'
+          )
+          .orderBy('pu.purchase_date', 'desc')
+          .orderBy('pu.id', 'desc')
+          .limit(8),
+        db.rawQuery(`
+          SELECT
+            p.id AS product_id,
+            p.code,
+            p.name,
+            p.stock,
+            p.minimum_stock,
+            GREATEST(p.minimum_stock - p.stock, 0)::int AS suggested_quantity,
+            offer.supplier_id,
+            offer.supplier_name,
+            offer.reference_cost
+          FROM erp.products p
+          LEFT JOIN LATERAL (
+            SELECT
+              sp.supplier_id,
+              s.business_name AS supplier_name,
+              sp.reference_cost
+            FROM erp.supplier_products sp
+            JOIN erp.suppliers s ON s.id = sp.supplier_id
+            WHERE sp.product_id = p.id
+              AND sp.active = TRUE
+              AND s.active = TRUE
+            ORDER BY sp.reference_cost ASC NULLS LAST, s.business_name ASC, sp.id ASC
+            LIMIT 1
+          ) offer ON TRUE
+          WHERE p.active = TRUE
+            AND p.minimum_stock > 0
+            AND p.stock <= p.minimum_stock
+          ORDER BY (p.minimum_stock - p.stock) DESC, p.name ASC
+          LIMIT 20
+        `),
+      ])
+
+      const summary = summaryResult.rows[0]
+      const supplierCount = Number(suppliersResult[0]?.total ?? 0)
+
+      return response.ok({
+        success: true,
+        data: {
+          metrics: {
+            totalPurchases: Number(summary.total_purchases),
+            pendingPurchases: Number(summary.pending_purchases),
+            receivedPurchases: Number(summary.received_purchases),
+            cancelledPurchases: Number(summary.cancelled_purchases),
+            registeredSuppliers: supplierCount,
+            receivedAmount: summary.received_amount,
+          },
+          statusDistribution: statusResult.map((row) => ({
+            status: row.status,
+            count: Number(row.count),
+          })),
+          monthlyPurchases: monthlyResult.rows.map((row) => ({
+            month: row.month,
+            count: Number(row.purchase_count),
+            receivedAmount: row.received_amount,
+          })),
+          recentPurchases: recentRows.map((row) => ({
+            id: row.id,
+            purchaseNumber: row.purchase_number,
+            purchaseDate: row.purchase_date,
+            supplierName: row.supplier_name,
+            status: row.status,
+            total: row.total,
+          })),
+          reorderSuggestions: reorderRows.rows.map((row) => ({
+            productId: row.product_id,
+            code: row.code,
+            name: row.name,
+            stock: Number(row.stock),
+            minimumStock: Number(row.minimum_stock),
+            suggestedQuantity: Number(row.suggested_quantity),
+            supplierId: row.supplier_id,
+            supplierName: row.supplier_name,
+            referenceCost: row.reference_cost,
+          })),
+        },
+      })
+    } catch (error) {
+      console.error('[Purchases] dashboard:', error)
+      return response.internalServerError({
+        success: false,
+        message: 'No se pudo cargar el dashboard de compras.',
+      })
+    }
+  }
+
+  // GET /api/v1/purchases
+  async index({ request, response }: HttpContext) {
+    try {
+      const requestedPage = Number(request.input('page', 1))
+      const requestedPageSize = Number(request.input('pageSize', 25))
+      const requestedPageNumber = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
+      const pageSize = Number.isSafeInteger(requestedPageSize)
+        ? Math.min(100, Math.max(1, requestedPageSize))
+        : 25
+      const search = String(request.input('search', '')).trim().slice(0, 120)
+      const status = String(request.input('status', ''))
+      const month = String(request.input('month', ''))
+
+      const buildQuery = () => {
+        const query = db
+          .from('erp.purchases as pu')
+          .join('erp.suppliers as s', 's.id', 'pu.supplier_id')
+
+        if (search) {
+          query.where((builder) => builder
+            .whereILike('pu.purchase_number', `%${search}%`)
+            .orWhereILike('s.business_name', `%${search}%`)
+            .orWhereILike('pu.document_number', `%${search}%`))
+        }
+        if (['BORRADOR', 'RECIBIDA', 'ANULADA'].includes(status)) {
+          query.where('pu.status', status)
+        }
+        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+          const [year, monthNumber] = month.split('-').map(Number)
+          const start = `${year}-${String(monthNumber).padStart(2, '0')}-01`
+          const nextMonth = monthNumber === 12
+            ? `${year + 1}-01-01`
+            : `${year}-${String(monthNumber + 1).padStart(2, '0')}-01`
+          query.where('pu.purchase_date', '>=', start)
+            .where('pu.purchase_date', '<', nextMonth)
+        }
+        return query
+      }
+
+      const countRows = await buildQuery().count('* as total')
+      const total = Number(countRows[0]?.total ?? 0)
+      const totalPages = Math.ceil(total / pageSize)
+      const page = Math.min(requestedPageNumber, Math.max(1, totalPages))
+      const rows = await buildQuery()
         .select(
-          'pu.id',
-          'pu.purchase_number',
-          'pu.supplier_id',
-          's.business_name as supplier_name',
-          'pu.purchase_date',
-          'pu.received_at',
-          'pu.status',
-          'pu.document_type',
-          'pu.document_number',
-          'pu.subtotal',
-          'pu.tax_amount',
-          'pu.total',
-          'pu.notes'
+          'pu.id', 'pu.purchase_number', 'pu.supplier_id',
+          's.business_name as supplier_name', 'pu.purchase_date',
+          'pu.received_at', 'pu.status', 'pu.document_type',
+          'pu.document_number', 'pu.subtotal', 'pu.tax_amount',
+          'pu.total', 'pu.notes'
         )
         .orderBy('pu.purchase_date', 'desc')
         .orderBy('pu.id', 'desc')
-        .limit(500)
+        .offset((page - 1) * pageSize)
+        .limit(pageSize)
 
       return response.ok({
         success: true,
@@ -484,6 +655,12 @@ export default class PurchasesController {
           total: r.total,
           notes: r.notes,
         })),
+        pagination: {
+          page,
+          pageSize,
+          total,
+          totalPages,
+        },
       })
     } catch (error) {
       console.error('[Purchases] index:', error)
@@ -620,6 +797,8 @@ export default class PurchasesController {
             'sp.product_id',
             'sp.supplier_id',
             'sp.active as link_active',
+            'p.code',
+            'p.name',
             'p.active as product_active'
           )
           .whereIn('sp.id', ids)
@@ -652,6 +831,13 @@ export default class PurchasesController {
 
         const purchaseNumber =
           `CMP-${dateCode}-${randomUUID().slice(0, 12).toUpperCase()}`
+        const purchasedAt = new Date()
+        // Si el costo incluye IGV, se desglosa con la misma convención 18/118
+        // aplicada por ventas. La API mantiene el modo sin IGV como valor legado.
+        const taxCents = data.taxIncluded
+          ? Math.round(data.totalCents * 18 / 118)
+          : 0
+        const subtotalCents = data.totalCents - taxCents
 
         const [purchase] = await trx
           .table('erp.purchases')
@@ -662,9 +848,9 @@ export default class PurchasesController {
             document_type: data.documentType,
             document_number: data.documentNumber,
             notes: data.notes,
-            purchase_date: new Date(),
-            subtotal: money(data.totalCents),
-            tax_amount: '0.00',
+            purchase_date: purchasedAt,
+            subtotal: money(subtotalCents),
+            tax_amount: money(taxCents),
             total: money(data.totalCents),
             status: 'BORRADOR',
             created_at: new Date(),
@@ -677,19 +863,25 @@ export default class PurchasesController {
         await trx
           .table('erp.purchase_details')
           .insert(
-            data.items.map((item) => ({
-              purchase_id: purchaseId,
-              product_id: linkById.get(
+            data.items.map((item) => {
+              const link = linkById.get(
                 String(item.supplierProductId)
-              ).product_id,
-              supplier_product_id: item.supplierProductId,
-              quantity: item.quantity,
-              unit_cost: item.unitCost,
-              subtotal: money(
-                item.quantity * item.unitCents
-              ),
-              created_at: new Date(),
-            }))
+              )
+
+              return {
+                purchase_id: purchaseId,
+                product_id: link.product_id,
+                product_code: link.code,
+                product_name: link.name,
+                supplier_product_id: item.supplierProductId,
+                quantity: item.quantity,
+                unit_cost: item.unitCost,
+                subtotal: money(
+                  item.quantity * item.unitCents
+                ),
+                created_at: new Date(),
+              }
+            })
           )
 
         if (data.receiveNow) {

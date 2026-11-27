@@ -3,27 +3,69 @@
    ========================================================= */
 
 :root {
-  --bg: #f5f7fa;
-  --panel: #ffffff;
-
-  --border: #e2e8f0;
-  --border-light: #edf1f5;
-
+  color-scheme: light;
+  /* EZCUDO360 corporate palette: established blue and navy, normalized here. */
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-active: #1e40af;
+  --secondary: #111b2e;
+  --background: #f5f7fb;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --border-color: #e2e8f0;
+  --text-primary: #172033;
+  --text-secondary: #35435a;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
+  --accent-active: #1e40af;
   --accent-light: #eff6ff;
+  --accent-contrast: #ffffff;
+  --bg: var(--background);
+  --panel: var(--surface);
+  --surface-raised: var(--surface-elevated);
+  --surface-subtle: #f8faff;
+  --surface-muted: #eef2f7;
 
-  --text: #0f172a;
-  --text-secondary: #334155;
-  --text-dim: #64748b;
+  --border: var(--border-color);
+  --border-light: #edf1f6;
+  --border-strong: #cbd5e1;
 
-  --danger: #dc2626;
-  --danger-bg: #fef2f2;
+  --text: var(--text-primary);
+  --text-dim: #69778e;
+  --text-faint: #8b96a8;
 
-  --ok: #16a34a;
-  --ok-bg: #f0fdf4;
+  --success: #15803d;
+  --success-bg: #ecfdf3;
+  --ok: var(--success);
+  --ok-bg: var(--success-bg);
+  --warning: #a85b08;
+  --warning-bg: #fff7e8;
+  --danger: #b42332;
+  --danger-bg: #fff1f2;
+  --info: #1e40af;
+  --info-bg: #eff6ff;
+  --neutral: #64748b;
+  --neutral-bg: #f1f5f9;
 
-  --font-body: "Inter", sans-serif;
+  --font-body: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-size-xs: 11px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px;
+  --font-size-lg: 18px;
+  --font-size-xl: 24px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --shadow-sm: 0 1px 2px rgba(20, 35, 65, .04), 0 3px 10px rgba(20, 35, 65, .035);
+  --shadow-md: 0 12px 34px rgba(20, 35, 65, .10);
+  --focus-ring: 0 0 0 3px rgba(37, 99, 235, .18);
 }
 
 
@@ -38,14 +80,45 @@
 html,
 body {
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   margin: 0;
 }
 
 body {
+  min-width: 320px;
+  min-height: 100vh;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
+  font-size: var(--font-size-md);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-light);
+  color: var(--text-primary);
 }
 
 
@@ -1001,6 +1074,417 @@ body {
     display: none;
   }
 
+}
+
+/* =========================================================
+   EZCUDO360 DESIGN SYSTEM
+   Shared visual layer for the existing HTML modules.
+   ========================================================= */
+
+.app-layout {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app-layout :is(
+  .categories-main,
+  .customers-main,
+  .inventory-main,
+  .pos-main,
+  .purchases-main,
+  .purchases-dashboard,
+  .analytics-main,
+  .history-main,
+  .suppliers-main,
+  .main-area
+) {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+.app-layout :is(
+  .categories-topbar,
+  .customers-topbar,
+  .inventory-topbar,
+  .pos-header,
+  .purchases-topbar,
+  .pd-header,
+  .analytics-header,
+  .history-header,
+  .suppliers-topbar,
+  .topbar
+) {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 76px;
+  padding: 16px clamp(20px, 3vw, 38px);
+  background: rgba(255, 255, 255, .94);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgba(20, 35, 65, .035);
+  backdrop-filter: blur(14px);
+}
+
+.app-layout :is(
+  .categories-topbar h1,
+  .customers-topbar h1,
+  .inventory-topbar h1,
+  .pos-header h1,
+  .purchases-topbar h1,
+  .pd-header h1,
+  .analytics-header h1,
+  .history-header h1,
+  .suppliers-topbar h1,
+  .topbar-left h1
+) {
+  color: var(--text);
+  font-size: clamp(21px, 2vw, 25px);
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+
+.app-layout :is(
+  .categories-topbar p,
+  .customers-topbar p,
+  .inventory-topbar p,
+  .pos-header p,
+  .purchases-topbar p,
+  .pd-header p,
+  .analytics-header p,
+  .history-header p,
+  .suppliers-topbar p,
+  .topbar-left p
+) {
+  color: var(--text-dim);
+  font-size: var(--font-size-sm);
+}
+
+.app-layout :is(
+  .categories-content,
+  .customers-content,
+  .inventory-content,
+  .purchases-content,
+  .history-content,
+  .suppliers-content,
+  .pd-content,
+  .dashboard-content
+) {
+  width: min(100%, 1640px);
+  margin-inline: auto;
+  padding: clamp(20px, 3vw, 36px);
+}
+
+.app-layout :is(
+  .sup-stat-card,
+  .cus-stat,
+  .inv-stat,
+  .buy-stat,
+  .history-stat,
+  .analytics-card,
+  .pd-metric,
+  .dashboard-card,
+  .system-panel,
+  .suppliers-panel,
+  .categories-panel,
+  .cus-panel,
+  .inv-panel,
+  .buy-panel,
+  .history-panel,
+  .analytics-panel,
+  .pd-panel
+) {
+  background: var(--surface-raised);
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.app-layout :is(
+  .sup-stat-card,
+  .cus-stat,
+  .inv-stat,
+  .buy-stat,
+  .history-stat,
+  .analytics-card,
+  .pd-metric,
+  .dashboard-card
+) {
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.app-layout :is(
+  .sup-stat-card,
+  .cus-stat,
+  .inv-stat,
+  .buy-stat,
+  .history-stat,
+  .analytics-card,
+  .pd-metric,
+  .dashboard-card
+):hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 8px 22px rgba(20, 35, 65, .075);
+  transform: translateY(-1px);
+}
+
+.app-layout :is(
+  .sup-panel-heading,
+  .cus-panel-header,
+  .inv-panel-heading,
+  .buy-panel-header,
+  .history-panel-header,
+  .pd-panel-heading,
+  .analytics-panel-heading
+) h2 {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.app-layout main :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-height: 40px;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: #fff;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.app-layout main :is(input, select, textarea):focus {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+  outline: 0;
+}
+
+.app-layout main :is(.sup-btn, .cus-btn, .inv-btn, .buy-btn, .history-btn, .pd-button, .analytics-primary, .pos-btn) {
+  min-height: 38px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-body);
+  font-weight: 650;
+  letter-spacing: -.01em;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+
+.app-layout main :is(.sup-action-btn, .cus-btn-small, .inv-btn-small, .buy-btn-small, .history-btn-small, .sup-pagination button, .cus-page-buttons button, .history-page-buttons button) {
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  transition: color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+.app-layout main :is(.sup-btn-primary, .cus-btn-primary, .inv-btn-primary, .inv-primary, .buy-btn-primary, .history-btn-primary, .pd-button-primary, .analytics-primary, .pos-btn-primary, .pos-primary) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 2px 5px rgba(37, 99, 235, .15);
+}
+
+.app-layout main :is(.sup-btn-primary, .cus-btn-primary, .inv-btn-primary, .inv-primary, .buy-btn-primary, .history-btn-primary, .pd-button-primary, .analytics-primary, .pos-btn-primary, .pos-primary):hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  box-shadow: 0 4px 11px rgba(37, 99, 235, .18);
+  transform: translateY(-1px);
+}
+
+.app-layout main :is(button, a):disabled,
+.app-layout main button[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.app-layout main :is(
+  .sup-table-wrap,
+  .sup-table-container,
+  .cus-table-wrap,
+  .cus-table-scroll,
+  .inv-table-wrap,
+  .inv-table-scroll,
+  .inventory-table-wrap,
+  .buy-table-wrap,
+  .history-table-wrap,
+  .history-table-scroll,
+  .analytics-table-wrap,
+  .pd-table-wrap
+) {
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-color: #c4cede transparent;
+  scrollbar-width: thin;
+}
+
+.app-layout main :is(.sup-table, .cus-table, .inv-table, .inventory-table, .buy-table, .history-table, .analytics-table, .pd-table) {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.app-layout main :is(.sup-table, .cus-table, .inv-table, .inventory-table, .buy-table, .history-table, .analytics-table, .pd-table) thead th {
+  background: var(--bg);
+  color: var(--text-dim);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.app-layout main :is(.sup-table, .cus-table, .inv-table, .inventory-table, .buy-table, .history-table, .analytics-table, .pd-table) tbody tr:hover {
+  background: var(--surface-subtle);
+}
+
+.app-layout main :is(.sup-table, .cus-table, .inv-table, .inventory-table, .buy-table, .history-table, .analytics-table, .pd-table) td {
+  border-color: var(--border-light);
+  color: var(--text-secondary);
+}
+
+.app-layout main label {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-layout main :is(.sup-stat-icon, .cus-stat-icon, .inv-stat-icon, .buy-stat-icon, .history-stat-icon, .pd-metric-icon) .ui-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.app-layout main :is(.sup-stat-card, .cus-stat, .inv-stat, .buy-stat, .history-stat) :is(small, span) {
+  color: var(--text-dim);
+}
+
+.app-layout main :is(.sup-stat-card, .cus-stat, .inv-stat, .buy-stat, .history-stat) strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* KPI color chips share the EZCUDO blue; status colors remain semantic. */
+.app-layout main :is(.sup-stat-card .sup-stat-icon, .cus-stat .cus-stat-icon, .inv-stat .inv-stat-icon, .buy-stat .buy-stat-icon, .history-stat .history-stat-icon, .pd-metric .pd-metric-icon) {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+.app-layout .purchases-dashboard :is(.pd-bar, .pd-legend i) {
+  background: var(--accent);
+}
+
+.app-layout main :is(.pd-status-dot.pd-status-BORRADOR, .pd-status-fill.pd-status-BORRADOR) {
+  background: var(--warning);
+}
+
+.app-layout main :is(.pd-status-dot.pd-status-RECIBIDA, .pd-status-fill.pd-status-RECIBIDA) {
+  background: var(--success);
+}
+
+.app-layout main :is(.pd-status-dot.pd-status-ANULADA, .pd-status-fill.pd-status-ANULADA) {
+  background: var(--text-faint);
+}
+
+.app-layout main :is(.sup-icon-green, .sup-status.active, .cus-status.active, .inv-status.active, .buy-status.RECIBIDA, .history-status.RECIBIDA, .pd-badge-RECIBIDA) {
+  color: var(--success);
+}
+
+.app-layout main :is(.sup-icon-green, .sup-status.active, .cus-status.active, .inv-status.active, .buy-status.RECIBIDA, .history-status.RECIBIDA, .pd-badge-RECIBIDA) {
+  background-color: var(--success-bg);
+}
+
+.app-layout main :is(.sup-icon-red, .sup-status.inactive, .cus-status.inactive, .inv-status.inactive) {
+  color: var(--danger);
+}
+
+.app-layout main :is(.sup-icon-red, .sup-status.inactive, .cus-status.inactive, .inv-status.inactive) {
+  background-color: var(--danger-bg);
+}
+
+.app-layout main :is(.buy-status.ANULADA, .history-status.ANULADA, .pd-badge-ANULADA) {
+  background: var(--neutral-bg);
+  color: var(--neutral);
+}
+
+.app-layout :is(.sup-modal-overlay, .cus-overlay, .inv-overlay, .buy-overlay, .history-overlay) {
+  background: rgba(15, 23, 42, .58);
+  backdrop-filter: blur(4px);
+}
+
+.app-layout :is(.sup-modal, .cus-modal, .inv-modal, .buy-modal, .history-modal) {
+  border: 1px solid rgba(226, 232, 240, .9);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 24px 70px rgba(15, 23, 42, .22);
+}
+
+.app-layout :is(.sup-modal-close, .cus-modal-close, .inv-modal-close, .buy-modal-close, .history-modal-close):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.scene {
+  background:
+    radial-gradient(ellipse at 15% 5%, rgba(37, 99, 235, .07), transparent 35%),
+    radial-gradient(ellipse at 90% 90%, rgba(59, 130, 246, .05), transparent 32%),
+    var(--bg);
+}
+
+.panel {
+  border-color: var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 20px 60px rgba(20, 35, 65, .11);
+}
+
+.panel .logo {
+  border-radius: 12px;
+  box-shadow: 0 5px 14px rgba(37, 99, 235, .18);
+}
+
+#login-form input {
+  min-height: 44px;
+  border-radius: var(--radius-md);
+}
+
+#login-form button {
+  min-height: 44px;
+  border-radius: var(--radius-md);
+  font-weight: 700;
+}
+
+.ui-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  display: inline-block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+
+@media (max-width: 850px) {
+  .app-layout :is(.categories-topbar, .customers-topbar, .inventory-topbar, .pos-header, .purchases-topbar, .pd-header, .analytics-header, .history-header, .suppliers-topbar, .topbar) {
+    position: relative;
+    min-height: 0;
+    padding: 18px 18px;
+    padding-left: 72px;
+  }
+
+  .app-layout :is(.categories-content, .customers-content, .inventory-content, .purchases-content, .history-content, .suppliers-content, .pd-content, .dashboard-content) {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  .app-layout :is(.categories-topbar, .customers-topbar, .inventory-topbar, .pos-header, .purchases-topbar, .pd-header, .analytics-header, .history-header, .suppliers-topbar) {
+    gap: 14px;
+  }
+
+  .app-layout main :is(.sup-btn, .cus-btn, .inv-btn, .buy-btn, .history-btn, .pd-button, .analytics-primary, .pos-btn) {
+    min-height: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
 
 

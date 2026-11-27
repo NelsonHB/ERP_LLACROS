@@ -23,6 +23,8 @@
   let detailLinkId = null
   let busy = false
   let toastTimer
+  let currentPage = 1
+  const pageSize = 10
 
   const fieldIds = {
     supplierId: 'spSupplierId', productId: 'spProductId',
@@ -40,6 +42,12 @@
     const item = document.createElement(tag)
     if (className) item.className = className
     if (label !== undefined) item.textContent = String(label)
+    return item
+  }
+
+  function imagePlaceholder(className) {
+    const item = node('div', className)
+    item.innerHTML = window.EZCUDOIcons.image
     return item
   }
 
@@ -338,15 +346,23 @@
       ].join(' ')).includes(term)
     })
 
-    $('spCount').textContent = `Mostrando ${filtered.length} de ${links.length} asociaciones`
+    const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
+    currentPage = Math.min(currentPage, pageCount)
+    const pageRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+    const first = filtered.length ? (currentPage - 1) * pageSize + 1 : 0
+    const last = filtered.length ? Math.min(currentPage * pageSize, filtered.length) : 0
+    $('spCount').textContent = `Mostrando ${first}–${last} de ${filtered.length} filtrados (${links.length} en total)`
+    $('spPageInfo').textContent = `Página ${currentPage} de ${pageCount}`
+    $('spPreviousPage').disabled = currentPage <= 1
+    $('spNextPage').disabled = currentPage >= pageCount
     const tbody = $('spTable')
     tbody.replaceChildren()
-    if (!filtered.length) {
+    if (!pageRows.length) {
       tbody.appendChild(missingRow('No se encontraron productos por proveedor.'))
       return
     }
 
-    for (const link of filtered) {
+    for (const link of pageRows) {
       const tr = node('tr')
       const item = node('div', 'sp-product-cell')
       const cover = link.images?.find((img) => img.isPrimary) || link.images?.[0]
@@ -357,7 +373,7 @@
         photo.loading = 'lazy'
         item.appendChild(photo)
       } else {
-        item.appendChild(node('div', 'sp-photo-empty', '▣'))
+        item.appendChild(imagePlaceholder('sp-photo-empty'))
       }
       const identity = node('div', 'sup-provider-name')
       identity.appendChild(node('strong', '', link.product.name))
@@ -719,7 +735,7 @@
       image.src = cover.url
       image.alt = product.name
       summary.appendChild(image)
-    } else summary.appendChild(node('div', 'sp-detail-cover sp-detail-cover-empty', '▣'))
+    } else summary.appendChild(imagePlaceholder('sp-detail-cover sp-detail-cover-empty'))
 
     const header = node('div')
     header.appendChild(node('h3', '', product.name))
@@ -838,9 +854,16 @@
   document.addEventListener('DOMContentLoaded', () => {
     $('spNew').addEventListener('click', () => openForm())
     $('spRefresh').addEventListener('click', loadData)
-    $('spSearch').addEventListener('input', renderRows)
-    $('spSupplierFilter').addEventListener('change', renderRows)
-    $('spStatusFilter').addEventListener('change', renderRows)
+    $('spSearch').addEventListener('input', () => { currentPage = 1; renderRows() })
+    $('spSupplierFilter').addEventListener('change', () => { currentPage = 1; renderRows() })
+    $('spStatusFilter').addEventListener('change', () => { currentPage = 1; renderRows() })
+    $('spPreviousPage').addEventListener('click', () => {
+      if (currentPage > 1) { currentPage--; renderRows() }
+    })
+    $('spNextPage').addEventListener('click', () => {
+      currentPage++
+      renderRows()
+    })
     $('spCatalogSearch').addEventListener('input', fillCatalog)
     $('spSupplierId').addEventListener('change', fillCatalog)
     document.querySelectorAll('input[name="spMode"]').forEach((radio) => radio.addEventListener('change', showMode))

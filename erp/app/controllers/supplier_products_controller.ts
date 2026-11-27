@@ -377,6 +377,7 @@ export default class SupplierProductsController {
     if (Object.keys(data.errors).length) return reject(response, 'Revisa los datos del producto.', data.errors)
 
     try {
+      let categoryName = 'SIN CATEGORÍA'
       if (!await checkActiveSupplier(data.supplierId!)) {
         return reject(response, 'No se pudo registrar.', { supplierId: 'Selecciona un proveedor activo.' })
       }
@@ -384,6 +385,7 @@ export default class SupplierProductsController {
         const category = await db.from('erp.product_categories')
           .where('id', data.categoryId).where('active', true).first()
         if (!category) return reject(response, 'No se pudo registrar.', { categoryId: 'Categoría inexistente o inactiva.' })
+        categoryName = category.name
       }
 
       const created = await db.transaction(async (trx) => {
@@ -392,6 +394,9 @@ export default class SupplierProductsController {
           code: data.code,
           barcode: data.barcode,
           name: data.name,
+          category: categoryName,
+          price: '0.00',
+          cost: data.referenceCost ?? '0.00',
           description: data.description,
           brand: data.brand,
           model: data.model,

@@ -37,6 +37,7 @@
     )
   }
 
+
   function money(value) {
     const number = Number(value)
 
@@ -87,7 +88,7 @@
     const src = imageSource(product.imageUrl)
 
     if (!src) {
-      return '<div class="inv-no-photo">▣</div>'
+      return `<div class="inv-no-photo" aria-label="Sin imagen">${window.EZCUDOIcons.image}</div>`
     }
 
     return `

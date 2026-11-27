@@ -271,6 +271,32 @@
   font-size: 12px;
 }
 
+.buy-pagination-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.buy-pagination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.buy-pagination select {
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid #dbe2eb;
+  border-radius: 7px;
+  color: #334155;
+  background: #fff;
+}
+
+.buy-pagination .buy-btn { min-height: 34px; padding: 6px 10px; }
+
 .buy-empty {
   text-align: center;
   color: #64748b;
@@ -721,4 +747,9 @@
   .buy-detail-grid {
     grid-template-columns: 1fr;
   }
+}
+
+@media (max-width: 600px) {
+  .buy-pagination-footer { align-items: flex-start; flex-direction: column; }
+  .buy-pagination { width: 100%; justify-content: space-between; }
 }

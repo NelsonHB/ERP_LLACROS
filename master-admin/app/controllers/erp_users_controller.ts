@@ -153,36 +153,6 @@ export default class ErpUsersController {
   }
 
   /**
-   * PATCH /api/v1/erp-users/:id/reset-password
-   *
-   * Cambia únicamente la contraseña.
-   */
-  async resetPassword({ params, request, response }: HttpContext) {
-    const user = await ErpUser.find(params.id)
-
-    if (!user) {
-      return response.notFound({
-        errors: [{ message: 'Usuario no encontrado' }],
-      })
-    }
-
-    const payload = await request.validateUsing(
-      resetErpUserPasswordValidator
-    )
-
-    user.password = payload.password
-
-    await user.save()
-
-    return {
-      data: {
-        id: user.id,
-        message: 'Contraseña actualizada correctamente',
-      },
-    }
-  }
-
-  /**
    * DELETE /api/v1/erp-users/:id
    */
   async destroy({ params, response }: HttpContext) {
@@ -199,6 +169,11 @@ export default class ErpUsersController {
     return response.noContent()
   }
 
+  /**
+   * PATCH /api/v1/erp-users/:id/reset-password
+   *
+   * Restablece la contraseña solo después de reautenticar al administrador.
+   */
   async resetPassword({ params, request, response, auth }: HttpContext) {
     const user = await ErpUser.find(params.id)
 

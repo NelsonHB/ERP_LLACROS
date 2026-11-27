@@ -7,10 +7,10 @@
   <link rel="stylesheet" href="/css/global.css">
   <link rel="stylesheet" href="/css/sidebar.css">
   <!-- Reutiliza EXACTAMENTE el diseño original de Proveedores -->
-  <link rel="stylesheet" href="/css/suppliers.css?v=8">
-  <link rel="stylesheet" href="/css/supplier-products.css?v=2">
+  <link rel="stylesheet" href="/css/suppliers.css?v=9">
+  <link rel="stylesheet" href="/css/supplier-products.css?v=3">
   <script src="/js/sidebar.js" defer></script>
-  <script src="/js/supplier-products.js?v=2" defer></script>
+  <script src="/js/supplier-products.js?v=3" defer></script>
 </head>
 <body>
   <div class="app-layout">
@@ -30,11 +30,11 @@
         <!-- MISMAS TARJETAS -->
         <section class="suppliers-stats" aria-label="Resumen de asociaciones">
           <article class="sup-stat-card">
-            <div class="sup-stat-icon" aria-hidden="true">▣</div>
+            <div class="sup-stat-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg></div>
             <div><span>Productos asociados</span><strong id="spTotal">0</strong></div>
           </article>
           <article class="sup-stat-card">
-            <div class="sup-stat-icon sup-icon-green" aria-hidden="true">✓</div>
+            <div class="sup-stat-icon sup-icon-green" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></div>
             <div><span>Asociaciones activas</span><strong id="spActive">0</strong></div>
           </article>
           <article class="sup-stat-card">
@@ -90,7 +90,14 @@
               </tbody>
             </table>
           </div>
-          <div class="sup-table-footer" id="spCount">Mostrando 0 asociaciones</div>
+          <div class="sup-table-footer sup-pagination-footer">
+            <span id="spCount">Mostrando 0 asociaciones</span>
+            <div class="sup-pagination" aria-label="Paginación de asociaciones">
+              <button id="spPreviousPage" type="button" aria-label="Página anterior">←</button>
+              <span id="spPageInfo">Página 1 de 1</span>
+              <button id="spNextPage" type="button" aria-label="Página siguiente">→</button>
+            </div>
+          </div>
         </section>
       </div>
     </main>
@@ -104,7 +111,7 @@
           <h2 id="spModalTitle">Asociar producto a un proveedor</h2>
           <p>El costo referencial no modifica el precio de venta ni el stock.</p>
         </div>
-        <button id="spClose" type="button" class="sup-modal-close" aria-label="Cerrar formulario">×</button>
+        <button id="spClose" type="button" class="sup-modal-close" aria-label="Cerrar formulario"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
       </div>
 
       <form id="spForm" novalidate>
@@ -237,7 +244,7 @@
           <h2 id="spDetailTitle">Detalle del producto</h2>
           <p>Información de inventario, proveedor e imágenes compartidas.</p>
         </div>
-        <button id="spDetailClose" type="button" class="sup-modal-close" aria-label="Cerrar detalle">×</button>
+        <button id="spDetailClose" type="button" class="sup-modal-close" aria-label="Cerrar detalle"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
       </div>
       <div id="spDetailBody"></div>
       <div class="sup-modal-actions sp-detail-actions">

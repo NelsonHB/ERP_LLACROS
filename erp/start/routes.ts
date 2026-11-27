@@ -337,6 +337,12 @@ router.group(() => {
       'catalog',
     ])
 
+    // Indicadores agregados para el dashboard de compras.
+    router.get('/dashboard', [
+      PurchasesController,
+      'dashboard',
+    ])
+
     // Historial de compras
     router.get('/', [
       PurchasesController,

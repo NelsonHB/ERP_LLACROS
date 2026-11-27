@@ -18,10 +18,16 @@ export default class Product extends BaseModel {
   declare category: string
 
   @column()
-  declare price: number
+  declare categoryId: number | null
 
   @column()
-  declare cost: number
+  declare price: number | string
+
+  @column()
+  declare salePrice: number | string
+
+  @column()
+  declare cost: number | string
 
   @column()
   declare stock: number

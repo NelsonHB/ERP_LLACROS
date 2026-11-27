@@ -1,6 +1,11 @@
 
 'use strict'
 
+window.EZCUDOIcons = Object.freeze({
+  menu: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+  image: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>',
+})
+
 // ==========================================
 // EZCUDO360 - SIDEBAR COLAPSABLE
 // ==========================================
@@ -9,6 +14,49 @@
 
   const SIDEBAR_URL = '/components/sidebar.html'
   const STORAGE_KEY = 'ezcudo_sidebar_collapsed'
+  const ACTION_ICONS = new Map([
+    ['editar', 'M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z'],
+    ['ver', 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'],
+    ['detalles', 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'],
+    ['ver detalle', 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'],
+    ['recibir', 'M20 7v10l-8 4-8-4V7l8-4 8 4Zm-8 14V11m8-4-8 4-8-4m12 7 2 2 4-4'],
+    ['activar', 'M20 7v10l-8 4-8-4V7l8-4 8 4Zm-8 14V11m8-4-8 4-8-4m12 7 2 2 4-4'],
+    ['reactivar', 'M20 7v10l-8 4-8-4V7l8-4 8 4Zm-8 14V11m8-4-8 4-8-4m12 7 2 2 4-4'],
+    ['desactivar', 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM8 12h8'],
+    ['desvincular', 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'],
+    ['anular', 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM8 12h8'],
+    ['eliminar', 'M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6'],
+  ])
+
+  function decorateActionButton(button) {
+    if (button.querySelector('.ui-action-icon')) return
+    const label = button.textContent.trim().toLocaleLowerCase('es')
+    const path = ACTION_ICONS.get(label)
+    if (!path) return
+
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    icon.setAttribute('class', 'ui-icon ui-action-icon')
+    icon.setAttribute('viewBox', '0 0 24 24')
+    icon.setAttribute('aria-hidden', 'true')
+    const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    shape.setAttribute('d', path)
+    icon.appendChild(shape)
+    button.prepend(icon)
+  }
+
+  function scanActionButtons(root) {
+    if (root instanceof Element && root.matches('button')) decorateActionButton(root)
+    root.querySelectorAll?.('button').forEach(decorateActionButton)
+  }
+
+  scanActionButtons(document)
+  new MutationObserver((records) => {
+    for (const record of records) {
+      record.addedNodes.forEach((node) => {
+        if (node instanceof Element) scanActionButtons(node)
+      })
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true })
 
   // ========================================
   // GUARDAR ESTADO
@@ -326,7 +374,7 @@
 
     trigger.type = 'button'
     trigger.className = 'ez-mobile-trigger'
-    trigger.textContent = '☰'
+    trigger.innerHTML = window.EZCUDOIcons.menu
 
     trigger.setAttribute(
       'aria-label',

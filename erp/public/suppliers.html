@@ -6,9 +6,9 @@
   <title>Proveedores | EZCUDO360</title>
   <link rel="stylesheet" href="/css/global.css">
   <link rel="stylesheet" href="/css/sidebar.css">
-  <link rel="stylesheet" href="/css/suppliers.css?v=8">
+  <link rel="stylesheet" href="/css/suppliers.css?v=9">
   <script src="/js/sidebar.js" defer></script>
-  <script src="/js/suppliers.js?v=8" defer></script>
+  <script src="/js/suppliers.js?v=9" defer></script>
 </head>
 <body>
   <div class="app-layout">
@@ -30,15 +30,15 @@
         <!-- ESTADÍSTICAS ORIGINALES -->
         <section class="suppliers-stats" aria-label="Resumen de proveedores">
           <article class="sup-stat-card">
-            <div class="sup-stat-icon" aria-hidden="true">▣</div>
+            <div class="sup-stat-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 17l2-6h11l3 6v3H3z"/><path d="M5 11l2-5h7l2 5M7 20a1.5 1.5 0 1 0 3 0m5 0a1.5 1.5 0 1 0 3 0"/></svg></div>
             <div><span>Total de proveedores</span><strong id="totalSuppliers">0</strong></div>
           </article>
           <article class="sup-stat-card">
-            <div class="sup-stat-icon sup-icon-green" aria-hidden="true">✓</div>
+            <div class="sup-stat-icon sup-icon-green" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></div>
             <div><span>Proveedores activos</span><strong id="activeSuppliers">0</strong></div>
           </article>
           <article class="sup-stat-card">
-            <div class="sup-stat-icon sup-icon-red" aria-hidden="true">×</div>
+            <div class="sup-stat-icon sup-icon-red" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg></div>
             <div><span>Proveedores inactivos</span><strong id="inactiveSuppliers">0</strong></div>
           </article>
         </section>
@@ -79,7 +79,14 @@
               </tbody>
             </table>
           </div>
-          <div class="sup-table-footer" id="supplierCount">Mostrando 0 proveedores</div>
+          <div class="sup-table-footer sup-pagination-footer">
+            <span id="supplierCount">Mostrando 0 proveedores</span>
+            <div class="sup-pagination" aria-label="Paginación de proveedores">
+              <button id="supplierPreviousPage" type="button" aria-label="Página anterior">←</button>
+              <span id="supplierPageInfo">Página 1 de 1</span>
+              <button id="supplierNextPage" type="button" aria-label="Página siguiente">→</button>
+            </div>
+          </div>
         </section>
       </div>
     </main>
@@ -95,7 +102,7 @@
           <p>Completa los datos del proveedor. Los campos con * son obligatorios.</p>
         </div>
         <button type="button" id="closeSupplierModal" class="sup-modal-close"
-                aria-label="Cerrar formulario">×</button>
+                aria-label="Cerrar formulario"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
       </div>
 
       <form id="supplierForm" novalidate>
@@ -173,6 +180,31 @@
           <button type="submit" id="saveSupplier" class="sup-btn sup-btn-primary">Guardar proveedor</button>
         </div>
       </form>
+    </section>
+  </div>
+
+  <div class="sup-modal-overlay sup-hidden" id="supplierDetailModal">
+    <section class="sup-modal sup-detail-modal" role="dialog" aria-modal="true" aria-labelledby="supplierDetailTitle">
+      <div class="sup-modal-header">
+        <div><h2 id="supplierDetailTitle">Detalle del proveedor</h2><p>Información consultada desde el ERP.</p></div>
+        <button type="button" id="closeSupplierDetail" class="sup-modal-close" aria-label="Cerrar detalle"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
+      </div>
+      <div id="supplierDetailError" class="sup-form-error sup-hidden" role="alert"></div>
+      <div class="sup-detail-grid">
+        <div><small>Razón social</small><strong id="detailBusinessName">—</strong></div>
+        <div><small>Nombre comercial</small><strong id="detailTradeName">—</strong></div>
+        <div><small>Documento</small><strong id="detailDocument">—</strong></div>
+        <div><small>Estado</small><strong id="detailStatus">—</strong></div>
+        <div><small>Contacto</small><strong id="detailContact">—</strong></div>
+        <div><small>Teléfono</small><strong id="detailPhone">—</strong></div>
+        <div><small>Correo</small><strong id="detailEmail">—</strong></div>
+        <div><small>Dirección</small><strong id="detailAddress">—</strong></div>
+        <div class="sup-detail-wide"><small>Observaciones</small><p id="detailNotes">—</p></div>
+      </div>
+      <div class="sup-modal-actions">
+        <button type="button" id="closeSupplierDetailBottom" class="sup-btn sup-btn-outline">Cerrar</button>
+        <button type="button" id="editSupplierFromDetail" class="sup-btn sup-btn-primary" disabled>Editar proveedor</button>
+      </div>
     </section>
   </div>
 

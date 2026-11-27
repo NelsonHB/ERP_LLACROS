@@ -28,6 +28,9 @@
   let saving = false
   let loading = false
   let toastTimer = null
+  let currentPage = 1
+  const pageSize = 10
+  let detailSupplier = null
 
   function element(tag, className = '', value) {
     const node = document.createElement(tag)
@@ -130,16 +133,24 @@
           (status === 'inactive' && supplier.active === false))
     })
 
+    const pageCount = Math.max(1, Math.ceil(visible.length / pageSize))
+    currentPage = Math.min(currentPage, pageCount)
+    const pageRows = visible.slice((currentPage - 1) * pageSize, currentPage * pageSize)
     const tbody = $('suppliersTable')
     tbody.replaceChildren()
-    $('supplierCount').textContent = `Mostrando ${visible.length} de ${suppliers.length} proveedores`
+    const first = visible.length ? (currentPage - 1) * pageSize + 1 : 0
+    const last = visible.length ? Math.min(currentPage * pageSize, visible.length) : 0
+    $('supplierCount').textContent = `Mostrando ${first}–${last} de ${visible.length} filtrados (${suppliers.length} en total)`
+    $('supplierPageInfo').textContent = `Página ${currentPage} de ${pageCount}`
+    $('supplierPreviousPage').disabled = currentPage <= 1
+    $('supplierNextPage').disabled = currentPage >= pageCount
 
-    if (!visible.length) {
+    if (!pageRows.length) {
       tbody.appendChild(rowMessage('No se encontraron proveedores.'))
       return
     }
 
-    for (const supplier of visible) {
+    for (const supplier of pageRows) {
       const tr = document.createElement('tr')
 
       // PROVEEDOR
@@ -179,6 +190,12 @@
       edit.addEventListener('click', () => openModal(supplier))
       actions.appendChild(edit)
 
+      const details = element('button', 'sup-action-btn', 'Ver')
+      details.type = 'button'
+      details.setAttribute('aria-label', `Ver detalle de ${supplier.businessName}`)
+      details.addEventListener('click', () => openSupplierDetails(supplier.id))
+      actions.appendChild(details)
+
       const toggle = element('button',
         `sup-action-btn ${supplier.active ? 'danger' : 'success'}`,
         supplier.active ? 'Desactivar' : 'Activar')
@@ -194,6 +211,40 @@
 
   function numbersOnly(input, length) {
     input.value = input.value.replace(/\D/g, '').slice(0, length)
+  }
+
+  async function openSupplierDetails(id) {
+    detailSupplier = null
+    $('supplierDetailError').classList.add('sup-hidden')
+    $('editSupplierFromDetail').disabled = true
+    $('supplierDetailModal').classList.remove('sup-hidden')
+    for (const field of ['detailBusinessName', 'detailTradeName', 'detailDocument', 'detailStatus', 'detailContact', 'detailPhone', 'detailEmail', 'detailAddress', 'detailNotes']) {
+      $(field).textContent = 'Cargando…'
+    }
+
+    try {
+      const result = await api(`/${encodeURIComponent(id)}`)
+      const supplier = result.data
+      detailSupplier = supplier
+      $('detailBusinessName').textContent = supplier.businessName || '—'
+      $('detailTradeName').textContent = supplier.tradeName || '—'
+      $('detailDocument').textContent = `${supplier.documentType || '—'} · ${supplier.documentNumber || '—'}`
+      $('detailStatus').textContent = supplier.active ? 'Activo' : 'Inactivo'
+      $('detailContact').textContent = supplier.contactName || '—'
+      $('detailPhone').textContent = supplier.phone || '—'
+      $('detailEmail').textContent = supplier.email || '—'
+      $('detailAddress').textContent = supplier.address || '—'
+      $('detailNotes').textContent = supplier.notes || '—'
+      $('editSupplierFromDetail').disabled = false
+    } catch (error) {
+      $('supplierDetailError').textContent = error.message
+      $('supplierDetailError').classList.remove('sup-hidden')
+      $('detailBusinessName').textContent = 'No se pudo consultar el proveedor.'
+    }
+  }
+
+  function closeSupplierDetails() {
+    $('supplierDetailModal').classList.add('sup-hidden')
   }
 
   function configureDocument() {
@@ -417,8 +468,28 @@
     loadSuppliers()
     $('newSupplier').addEventListener('click', () => openModal())
     $('refreshSuppliers').addEventListener('click', loadSuppliers)
-    $('searchSupplier').addEventListener('input', renderSuppliers)
-    $('filterStatus').addEventListener('change', renderSuppliers)
+    $('closeSupplierDetail').addEventListener('click', closeSupplierDetails)
+    $('closeSupplierDetailBottom').addEventListener('click', closeSupplierDetails)
+    $('editSupplierFromDetail').addEventListener('click', () => {
+      if (!detailSupplier) return
+      closeSupplierDetails()
+      openModal(detailSupplier)
+    })
+    $('searchSupplier').addEventListener('input', () => {
+      currentPage = 1
+      renderSuppliers()
+    })
+    $('filterStatus').addEventListener('change', () => {
+      currentPage = 1
+      renderSuppliers()
+    })
+    $('supplierPreviousPage').addEventListener('click', () => {
+      if (currentPage > 1) { currentPage--; renderSuppliers() }
+    })
+    $('supplierNextPage').addEventListener('click', () => {
+      currentPage++
+      renderSuppliers()
+    })
     $('supplierDocumentType').addEventListener('change', () => {
       configureDocument()
       validateField('documentNumber')

@@ -338,6 +338,7 @@ export default class InventoryController {
         .where('id', id)
         .where('active', true)
         .update({
+          price,
           sale_price: price,
           updated_at: new Date(),
         })

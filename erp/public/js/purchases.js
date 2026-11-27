@@ -12,10 +12,15 @@
     items: new Map(),
     supplierId: '',
     loading: false,
-    catalogRequest: 0
+    catalogRequest: 0,
+    page: 1,
+    pageSize: 25,
+    pagination: { page: 1, pageSize: 25, total: 0, totalPages: 0 },
+    dashboardMetrics: null
   }
 
   let toastTimer
+  let historySearchTimer
 
   function safe(value) {
     const chars = {
@@ -178,65 +183,30 @@
 
   // RESUMEN DE COMPRAS
 
-  function renderStats() {
-    const received = state.purchases.filter(
-      (p) => p.status === 'RECIBIDA'
-    )
-
-    $('totalPurchases').textContent =
-      state.purchases.length
-
-    $('receivedPurchases').textContent =
-      received.length
-
-    $('draftPurchases').textContent =
-      state.purchases.filter(
-        (p) => p.status === 'BORRADOR'
-      ).length
-
-    $('receivedAmount').textContent = money(
-      received.reduce(
-        (acc, p) => acc + Number(p.total),
-        0
-      )
-    )
+  function renderStats(metrics = state.dashboardMetrics) {
+    if (!metrics) return
+    $('totalPurchases').textContent = Number(metrics.totalPurchases || 0).toLocaleString('es-PE')
+    $('receivedPurchases').textContent = Number(metrics.receivedPurchases || 0).toLocaleString('es-PE')
+    $('draftPurchases').textContent = Number(metrics.pendingPurchases || 0).toLocaleString('es-PE')
+    $('receivedAmount').textContent = money(metrics.receivedAmount)
   }
 
   // HISTORIAL
 
   function renderHistory() {
-    const search = normalize(
-      $('searchPurchases').value
-    )
-
-    const stat =
-      $('filterPurchaseStatus').value
-
-    const month =
-      $('filterPurchaseMonth').value
-
-    const filtered = state.purchases.filter((p) => {
-      if (stat !== 'all' && p.status !== stat) {
-        return false
-      }
-
-      if (month && monthOf(p.purchaseDate) !== month) {
-        return false
-      }
-
-      const content = normalize(
-        `${p.purchaseNumber} ${p.supplierName} ` +
-        `${p.documentNumber} ${p.documentType}`
-      )
-
-      return content.includes(search)
-    })
+    const rows = state.purchases
+    const pagination = state.pagination
+    const start = pagination.total ? (pagination.page - 1) * pagination.pageSize + 1 : 0
+    const end = start ? start + rows.length - 1 : 0
 
     $('purchaseCount').textContent =
-      `Mostrando ${filtered.length} de ` +
-      `${state.purchases.length} compras (últimas 500)`
+      `Mostrando ${start}–${end} de ${pagination.total} compras`
+    $('purchasePageInfo').textContent =
+      `Página ${pagination.page} de ${Math.max(1, pagination.totalPages)}`
+    $('purchasePreviousPage').disabled = pagination.page <= 1
+    $('purchaseNextPage').disabled = pagination.page >= pagination.totalPages
 
-    if (!filtered.length) {
+    if (!rows.length) {
       $('purchasesTable').innerHTML = `
         <tr>
           <td colspan="7" class="buy-empty">
@@ -248,7 +218,7 @@
     }
 
     $('purchasesTable').innerHTML =
-      filtered.map((p) => `
+      rows.map((p) => `
         <tr>
           <td>
             <strong>${safe(p.purchaseNumber)}</strong>
@@ -320,7 +290,19 @@
     $('refreshPurchases').disabled = true
 
     try {
-      const result = await api(API)
+      state.pageSize = Number($('purchasePageSize').value) || 25
+      const params = new URLSearchParams({
+        page: String(state.page),
+        pageSize: String(state.pageSize),
+      })
+      const search = $('searchPurchases').value.trim()
+      const statusFilter = $('filterPurchaseStatus').value
+      const month = $('filterPurchaseMonth').value
+      if (search) params.set('search', search)
+      if (statusFilter !== 'all') params.set('status', statusFilter)
+      if (month) params.set('month', month)
+
+      const result = await api(`${API}?${params.toString()}`)
 
       if (!Array.isArray(result.data)) {
         throw new Error(
@@ -329,7 +311,17 @@
       }
 
       state.purchases = result.data
-
+      state.pagination = result.pagination || {
+        page: state.page, pageSize: state.pageSize,
+        total: result.data.length, totalPages: 1,
+      }
+      state.page = state.pagination.page
+      try {
+        const dashboard = await api(`${API}/dashboard`)
+        state.dashboardMetrics = dashboard.data?.metrics || null
+      } catch (dashboardError) {
+        console.error('[Compras] indicadores:', dashboardError)
+      }
       renderStats()
       renderHistory()
     } catch (error) {
@@ -342,6 +334,8 @@
           </td>
         </tr>
       `
+
+      $('purchaseCount').textContent = 'No se pudo cargar el historial.'
 
       notify(error.message)
     } finally {
@@ -466,7 +460,7 @@
                     alt="${safe(p.name)}"
                     loading="lazy"
                    >`
-                : '<div class="buy-no-image">▣</div>'
+                : `<div class="buy-no-image" aria-label="Sin imagen">${window.EZCUDOIcons.image}</div>`
             }
 
             <div class="buy-product-details">
@@ -650,11 +644,25 @@
 
   function updateTotals() {
     const cents = calculate()
+    const taxCents = cents === null
+      ? null
+      : $('purchaseTaxIncluded').value === 'true'
+        ? Math.round(cents * 18 / 118)
+        : 0
+
+    $('purchaseTaxLabel').textContent = $('purchaseTaxIncluded').value === 'true'
+      ? 'IGV incluido (18/118)'
+      : 'IGV calculado'
 
     $('purchaseSubtotal').textContent =
       cents === null
         ? 'Revisa importes'
-        : money(cents / 100)
+        : money((cents - taxCents) / 100)
+
+    $('purchaseTax').textContent =
+      cents === null
+        ? 'Revisa importes'
+        : money(taxCents / 100)
 
     $('purchaseTotal').textContent =
       cents === null
@@ -722,6 +730,7 @@
 
     return {
       supplierId: Number(state.supplierId),
+      taxIncluded: $('purchaseTaxIncluded').value === 'true',
       documentType:
         $('purchaseDocType').value || null,
       documentNumber:
@@ -776,6 +785,7 @@
         'Compra registrada correctamente.'
       )
 
+      state.page = 1
       await loadHistory()
     } catch (error) {
       errorBox(error.message)
@@ -858,7 +868,7 @@
                 <th>Producto</th>
                 <th>Cantidad</th>
                 <th>Costo unitario</th>
-                <th>Subtotal</th>
+                <th>Importe (IGV incluido)</th>
               </tr>
             </thead>
 
@@ -894,6 +904,16 @@
           </div>
 
           <div class="buy-totals">
+            <div>
+              <span>Base imponible</span>
+              <strong>${money(Number(data.subtotal))}</strong>
+            </div>
+
+            <div>
+              <span>IGV incluido</span>
+              <strong>${money(Number(data.taxAmount))}</strong>
+            </div>
+
             <div class="buy-grand-total">
               <span>Total</span>
               <strong>
@@ -906,6 +926,12 @@
             </small>
           </div>
         </div>
+
+        ${data.status === 'BORRADOR' ? `
+          <p class="buy-hint">
+            La recepción actual registra todas las cantidades solicitadas en una transacción; no admite recepciones parciales.
+          </p>
+        ` : ''}
       `
     } catch (error) {
       $('detailBody').innerHTML = `
@@ -957,21 +983,39 @@
       loadHistory
     )
 
-    for (const id of [
-      'searchPurchases',
-      'filterPurchaseStatus',
-      'filterPurchaseMonth'
-    ]) {
-      $(id).addEventListener(
-        'input',
-        renderHistory
-      )
+    $('searchPurchases').addEventListener('input', () => {
+      clearTimeout(historySearchTimer)
+      historySearchTimer = setTimeout(() => {
+        state.page = 1
+        loadHistory()
+      }, 250)
+    })
 
-      $(id).addEventListener(
-        'change',
-        renderHistory
-      )
+    for (const id of ['filterPurchaseStatus', 'filterPurchaseMonth']) {
+      $(id).addEventListener('change', () => {
+        state.page = 1
+        loadHistory()
+      })
     }
+
+    $('purchasePageSize').addEventListener('change', () => {
+      state.page = 1
+      loadHistory()
+    })
+
+    $('purchasePreviousPage').addEventListener('click', () => {
+      if (state.page > 1) {
+        state.page--
+        loadHistory()
+      }
+    })
+
+    $('purchaseNextPage').addEventListener('click', () => {
+      if (state.page < state.pagination.totalPages) {
+        state.page++
+        loadHistory()
+      }
+    })
 
     $('purchaseSupplier').addEventListener(
       'change',
@@ -1101,6 +1145,8 @@
       }
     )
 
+    $('purchaseTaxIncluded').addEventListener('change', updateTotals)
+
     $('saveDraft').addEventListener(
       'click',
       () => savePurchase(false)
@@ -1173,6 +1219,9 @@
     () => {
       bindEvents()
       loadHistory()
+      if (new URLSearchParams(window.location.search).get('new') === '1') {
+        openNewPurchase()
+      }
     }
   )
 })()

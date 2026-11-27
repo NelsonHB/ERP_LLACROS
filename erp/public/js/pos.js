@@ -356,14 +356,12 @@ function renderProducts() {
       image.className = 'product-image'
 
       image.onerror = () => {
-        imageContainer.replaceChildren(
-          document.createTextNode('▣')
-        )
+        imageContainer.innerHTML = window.EZCUDOIcons.image
       }
 
       imageContainer.appendChild(image)
     } else {
-      imageContainer.textContent = '▣'
+      imageContainer.innerHTML = window.EZCUDOIcons.image
     }
 
     card.appendChild(imageContainer)
@@ -1527,4 +1525,4 @@ document.addEventListener(
     renderCart()
   }
 )
-  
+

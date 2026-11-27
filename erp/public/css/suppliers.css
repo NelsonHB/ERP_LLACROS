@@ -220,6 +220,18 @@
 
 /* PIE DE TABLA */
 .sup-table-footer { padding: 18px 24px; color: #64748b; font-size: 12px; }
+.sup-pagination-footer { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.sup-pagination { display:flex; align-items:center; gap:10px; }
+.sup-pagination button { width:34px; height:32px; border:1px solid #dbe2eb; border-radius:7px; color:#334155; background:#fff; cursor:pointer; }
+.sup-pagination button:hover:not(:disabled) { border-color:#94a3b8; background:#f8fafc; }
+.sup-pagination button:disabled { opacity:.45; cursor:not-allowed; }
+.sup-pagination span { min-width:90px; text-align:center; }
+.sup-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; padding:22px 24px; }
+.sup-detail-grid>div { min-width:0; padding:12px 13px; border:1px solid #edf0f5; border-radius:9px; background:#fbfcfe; }
+.sup-detail-grid small { display:block; margin-bottom:6px; color:#7b8798; font-size:11px; }
+.sup-detail-grid strong,.sup-detail-grid p { display:block; margin:0; color:#26354a; font-size:13px; overflow-wrap:anywhere; }
+.sup-detail-wide { grid-column:1/-1; }
+@media (max-width:600px) { .sup-detail-grid { grid-template-columns:1fr; padding:16px; } .sup-detail-wide { grid-column:auto; } }
 .sup-empty { padding: 45px !important; text-align: center; color: #64748b; }
 
 /* MODAL */

@@ -8,10 +8,10 @@
 
   <link rel="stylesheet" href="/css/global.css">
   <link rel="stylesheet" href="/css/sidebar.css">
-  <link rel="stylesheet" href="/css/purchases.css?v=1">
+  <link rel="stylesheet" href="/css/purchases.css?v=2">
 
   <script src="/js/sidebar.js" defer></script>
-  <script src="/js/purchases.js?v=1" defer></script>
+  <script src="/js/purchases.js?v=2" defer></script>
 </head>
 <body>
   <div class="app-layout">
@@ -39,7 +39,7 @@
       <div class="purchases-content">
         <section class="buy-stats">
           <article class="buy-stat">
-            <span class="buy-stat-icon">▣</span>
+            <span class="buy-stat-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span>
             <div>
               <small>Total de compras</small>
               <strong id="totalPurchases">0</strong>
@@ -47,7 +47,7 @@
           </article>
 
           <article class="buy-stat">
-            <span class="buy-stat-icon buy-stat-green">✓</span>
+            <span class="buy-stat-icon buy-stat-green"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>
             <div>
               <small>Compras recibidas</small>
               <strong id="receivedPurchases">0</strong>
@@ -55,7 +55,7 @@
           </article>
 
           <article class="buy-stat">
-            <span class="buy-stat-icon buy-stat-orange">◷</span>
+            <span class="buy-stat-icon buy-stat-orange"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
             <div>
               <small>Pendientes de recepción</small>
               <strong id="draftPurchases">0</strong>
@@ -85,7 +85,7 @@
               id="refreshPurchases"
               type="button"
             >
-              ↻ Actualizar
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg> Actualizar
             </button>
           </div>
 
@@ -134,8 +134,19 @@
             </table>
           </div>
 
-          <div id="purchaseCount" class="buy-table-footer">
-            Mostrando 0 compras
+          <div class="buy-table-footer buy-pagination-footer">
+            <span id="purchaseCount">Mostrando 0 compras</span>
+            <div class="buy-pagination" aria-label="Paginación del historial">
+              <label for="purchasePageSize">Filas</label>
+              <select id="purchasePageSize" aria-label="Filas por página">
+                <option value="10">10</option>
+                <option value="25" selected>25</option>
+                <option value="50">50</option>
+              </select>
+              <button id="purchasePreviousPage" type="button" class="buy-btn buy-btn-small buy-btn-outline" aria-label="Página anterior">←</button>
+              <span id="purchasePageInfo">Página 1 de 1</span>
+              <button id="purchaseNextPage" type="button" class="buy-btn buy-btn-small buy-btn-outline" aria-label="Página siguiente">→</button>
+            </div>
           </div>
         </section>
       </div>
@@ -154,7 +165,7 @@
         <div>
           <h2 id="purchaseModalTitle">Registrar compra</h2>
           <p>
-            Selecciona un proveedor y agrega los productos recibidos.
+            Selecciona proveedor y productos; puedes guardar el borrador o recibir la orden completa.
           </p>
         </div>
 
@@ -164,7 +175,7 @@
           type="button"
           aria-label="Cerrar"
         >
-          ×
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
         </button>
       </div>
 
@@ -212,6 +223,15 @@
                 placeholder="Ej. F001-0000123"
               >
             </div>
+
+            <div class="buy-field buy-span-2">
+              <label for="purchaseTaxIncluded">Tratamiento del IGV</label>
+              <select id="purchaseTaxIncluded">
+                <option value="true" selected>El costo ingresado incluye IGV (desglosar 18/118)</option>
+                <option value="false">No calcular IGV para esta compra</option>
+              </select>
+              <small>Selecciona según el comprobante del proveedor. El total siempre respeta los importes ingresados.</small>
+            </div>
           </div>
 
           <div class="buy-catalog-head">
@@ -257,7 +277,7 @@
                   <th>Producto</th>
                   <th>Cantidad</th>
                   <th>Costo unitario (S/)</th>
-                  <th>Subtotal (S/)</th>
+                  <th>Importe (S/)</th>
                   <th></th>
                 </tr>
               </thead>
@@ -288,15 +308,15 @@
 
             <div class="buy-totals">
               <div>
-                <span>Subtotal</span>
+                <span>Base imponible</span>
                 <strong id="purchaseSubtotal">
                   S/ 0.00
                 </strong>
               </div>
 
               <div>
-                <span>Impuesto desglosado</span>
-                <strong>S/ 0.00</strong>
+                <span id="purchaseTaxLabel">IGV incluido (18/118)</span>
+                <strong id="purchaseTax">S/ 0.00</strong>
               </div>
 
               <div class="buy-grand-total">
@@ -307,8 +327,8 @@
               </div>
 
               <small>
-                Los costos ingresados se toman como importes finales,
-                sin IGV adicional.
+                Los costos ingresados son importes finales con IGV incluido;
+                el sistema muestra su desglose con la tasa del ERP.
               </small>
             </div>
           </div>
@@ -371,7 +391,7 @@
           type="button"
           aria-label="Cerrar"
         >
-          ×
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
         </button>
       </div>
 

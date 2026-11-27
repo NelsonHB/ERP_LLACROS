@@ -7,6 +7,27 @@ import { mkdir } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 
 export default class ProductsController {
+  private async resolveCategoryId(name: string): Promise<number> {
+    const normalizedName = name.trim()
+    let category = await db
+      .from('product_categories')
+      .whereRaw('LOWER(name) = LOWER(?)', [normalizedName])
+      .first()
+
+    if (!category) {
+      const [created] = await db.table('product_categories').insert({
+        name: normalizedName,
+        active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+      }).returning('id')
+
+      category = created
+    }
+
+    return Number(category.id)
+  }
+
   private async images(productId: number) {
     return db.from('product_images')
       .where('product_id', productId)
@@ -23,7 +44,8 @@ export default class ProductsController {
       code: product.code,
       name: product.name,
       category: product.category,
-      price: Number(product.price),
+      price: Number(product.salePrice ?? product.price),
+      salePrice: Number(product.salePrice ?? product.price),
       cost: Number(product.cost),
       stock: product.stock,
       active: product.active,
@@ -31,10 +53,10 @@ export default class ProductsController {
       brand: product.brand,
       unit: product.unit,
       minimumStock: product.minimumStock,
-      imageUrl: images[0]?.image_path || null,
+      imageUrl: images[0]?.image_url || null,
       images: images.map((image) => ({
         id: image.id,
-        url: image.image_path,
+        url: image.image_url,
         isPrimary: image.is_primary,
       })),
     }
@@ -55,9 +77,9 @@ export default class ProductsController {
           code: product.code,
           name: product.name,
           category: product.category,
-          price: Number(product.price),
+          price: Number(product.salePrice ?? product.price),
           stock: product.stock,
-          imageUrl: images[0]?.image_path || null,
+          imageUrl: images[0]?.image_url || null,
         }
       })
     )
@@ -97,6 +119,13 @@ export default class ProductsController {
       })
     }
 
+    if (category.length > 100) {
+      return response.badRequest({
+        success: false,
+        message: 'La categoría no puede superar 100 caracteres',
+      })
+    }
+
     if (
       !Number.isFinite(price) || price < 0 ||
       !Number.isFinite(cost) || cost < 0 ||
@@ -117,11 +146,15 @@ export default class ProductsController {
       })
     }
 
+    const categoryId = await this.resolveCategoryId(category)
+
     const product = await Product.create({
       code,
       name,
       category,
+      categoryId,
       price,
+      salePrice: price,
       cost,
       stock: 0,
       active: true,
@@ -194,7 +227,14 @@ export default class ProductsController {
           message: 'La categoría es obligatoria',
         })
       }
-      product.category = String(data.category).trim()
+      const category = String(data.category).trim()
+      if (category.length > 100) {
+        return response.badRequest({
+          message: 'La categoría no puede superar 100 caracteres',
+        })
+      }
+      product.category = category
+      product.categoryId = await this.resolveCategoryId(category)
     }
 
     if (data.price !== undefined) {
@@ -203,6 +243,7 @@ export default class ProductsController {
         return response.badRequest({ message: 'Precio inválido' })
       }
       product.price = price
+      product.salePrice = price
     }
 
     if (data.cost !== undefined) {
@@ -326,7 +367,7 @@ export default class ProductsController {
 
     await db.table('product_images').insert({
       product_id: product.id,
-      image_path: path,
+      image_url: path,
       alt_text: product.name,
       is_primary: !existing,
       sort_order: 0,

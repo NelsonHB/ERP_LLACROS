@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Dashboard de compras | EZCUDO360</title>
+  <link rel="stylesheet" href="/css/global.css">
+  <link rel="stylesheet" href="/css/sidebar.css">
+  <link rel="stylesheet" href="/css/purchases-dashboard.css?v=1">
+  <script src="/js/sidebar.js" defer></script>
+  <script src="/js/purchases-dashboard.js?v=1" defer></script>
+</head>
+<body>
+  <div class="app-layout">
+    <div id="sidebar-container"></div>
+
+    <main class="purchases-dashboard">
+      <header class="pd-header">
+        <div>
+          <span class="pd-eyebrow">ABASTECIMIENTO</span>
+          <h1>Compras y proveedores</h1>
+          <p>Indicadores y actividad registrados en el ERP.</p>
+        </div>
+        <div class="pd-header-actions">
+          <button type="button" class="pd-button pd-button-light" id="refreshDashboard">Actualizar</button>
+          <a class="pd-button pd-button-primary" href="/purchases.html?new=1">+ Nueva compra</a>
+        </div>
+      </header>
+
+      <div class="pd-content">
+        <div id="dashboardError" class="pd-alert" role="alert" hidden></div>
+
+        <section class="pd-metrics" aria-label="Indicadores de compras">
+          <article class="pd-metric pd-metric-blue">
+            <span class="pd-metric-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg></span>
+            <div><span>Total de órdenes</span><strong id="metricTotal">—</strong><small>Todos los estados</small></div>
+          </article>
+          <article class="pd-metric pd-metric-amber">
+            <span class="pd-metric-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <div><span>Pendientes de recepción</span><strong id="metricPending">—</strong><small>Órdenes en borrador</small></div>
+          </article>
+          <article class="pd-metric pd-metric-green">
+            <span class="pd-metric-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span>
+            <div><span>Compras recibidas</span><strong id="metricReceived">—</strong><small>Recepción completada</small></div>
+          </article>
+          <article class="pd-metric pd-metric-violet">
+            <span class="pd-metric-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 17l2-6h11l3 6v3H3z"/><path d="M5 11l2-5h7l2 5M7 20a1.5 1.5 0 1 0 3 0m5 0a1.5 1.5 0 1 0 3 0"/></svg></span>
+            <div><span>Proveedores registrados</span><strong id="metricSuppliers">—</strong><small>Activos e inactivos</small></div>
+          </article>
+          <article class="pd-metric pd-metric-sky">
+            <span class="pd-metric-icon" aria-hidden="true">S/</span>
+            <div><span>Monto recibido</span><strong id="metricAmount">—</strong><small>Compras recibidas</small></div>
+          </article>
+        </section>
+
+        <section class="pd-grid">
+          <article class="pd-panel pd-trend-panel">
+            <div class="pd-panel-heading">
+              <div><h2>Evolución de órdenes</h2><p>Órdenes registradas por mes · últimos seis meses</p></div>
+              <span class="pd-legend"><i></i>Órdenes</span>
+            </div>
+            <div id="monthlyChart" class="pd-chart" aria-live="polite">
+              <p class="pd-empty">Cargando actividad...</p>
+            </div>
+          </article>
+
+          <article class="pd-panel pd-status-panel">
+            <div class="pd-panel-heading">
+              <div><h2>Estado de las órdenes</h2><p>Distribución sobre los registros actuales</p></div>
+            </div>
+            <div id="statusChart" class="pd-status-chart" aria-live="polite">
+              <p class="pd-empty">Cargando estados...</p>
+            </div>
+          </article>
+        </section>
+
+        <section class="pd-panel pd-recent-panel">
+          <div class="pd-panel-heading">
+            <div><h2>Actividad reciente</h2><p>Últimas órdenes registradas</p></div>
+            <a class="pd-text-link" href="/purchases.html">Ver historial <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="pd-table-wrap">
+            <table class="pd-table">
+              <thead><tr><th>Orden</th><th>Fecha</th><th>Proveedor</th><th>Estado</th><th class="pd-number">Total</th></tr></thead>
+              <tbody id="recentPurchases"><tr><td colspan="5" class="pd-empty">Cargando órdenes...</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="pd-panel pd-reorder-panel">
+          <div class="pd-panel-heading">
+            <div><h2>Alertas de reposición</h2><p>Productos activos bajo su stock mínimo · reglas operativas, no pronóstico de IA</p></div>
+            <a class="pd-text-link" href="/inventory.html">Ver inventario <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="pd-table-wrap">
+            <table class="pd-table">
+              <thead><tr><th>Producto</th><th>Stock</th><th>Mínimo</th><th>Reposición sugerida</th><th>Proveedor recomendado</th><th class="pd-number">Costo ref.</th></tr></thead>
+              <tbody id="reorderSuggestions"><tr><td colspan="6" class="pd-empty">Cargando alertas...</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <p class="pd-footnote">Los importes e indicadores se consultan directamente del backend. El monto recibido excluye borradores y órdenes anuladas.</p>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
