@@ -1,0 +1,10 @@
+// Agrega esta ruta dentro del grupo principal de /api/v1,
+// junto a la ruta sales-analytics/forecast existente.
+
+router.get('/sales-analytics/product-forecast', [
+  SalesAnalyticsController,
+  'productForecast',
+]).use(middleware.auth())
+
+// La dirección completa será:
+// GET /api/v1/sales-analytics/product-forecast?months=1

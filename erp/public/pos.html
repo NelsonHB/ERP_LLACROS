@@ -9,10 +9,10 @@
 
   <link rel="stylesheet" href="/css/global.css">
   <link rel="stylesheet" href="/css/sidebar.css">
-  <link rel="stylesheet" href="/css/pos.css?v=4">
-
+  <link rel="stylesheet" href="/css/pos.css?v=5">
+  <script src="/js/auth-guard.js" defer></script>
   <script src="/js/sidebar.js" defer></script>
-  <script src="/js/pos.js?v=4" defer></script>
+  <script src="/js/pos.js?v=5" defer></script>
 </head>
 
 <body>
@@ -34,6 +34,19 @@
           <span class="pos-status">
             Caja operativa
           </span>
+
+          <button
+            id="toggleCart"
+            class="pos-btn pos-cart-trigger"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="cartModal"
+            aria-label="Abrir carrito de venta, 0 unidades"
+          >
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+            Carrito
+            <span id="cartHeaderCount" class="pos-cart-badge">0</span>
+          </button>
 
           <a
             href="/sales-history.html"
@@ -86,21 +99,42 @@
         <!-- =====================================
              CARRITO DE VENTA
         ====================================== -->
-        <aside class="pos-cart">
+        <div
+          id="cartModal"
+          class="pos-overlay cart-modal-overlay pos-hidden"
+        >
+          <aside
+            class="pos-cart cart-modal-box"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cartModalTitle"
+          >
 
           <div class="pos-cart-header">
             <div>
-              <h2>Carrito de venta</h2>
-              <p id="cartCount">0 productos</p>
+              <h2 id="cartModalTitle">Carrito de venta</h2>
+              <p id="cartCount">0 unidades</p>
             </div>
 
-            <button
-              id="clearCart"
-              class="pos-btn pos-btn-danger"
-              type="button"
-            >
-              Vaciar
-            </button>
+            <div class="pos-cart-header-actions">
+              <button
+                id="clearCart"
+                class="pos-btn pos-btn-danger"
+                type="button"
+              >
+                Vaciar
+              </button>
+
+              <button
+                id="closeCart"
+                class="pos-cart-close"
+                type="button"
+                aria-label="Cerrar carrito"
+                title="Cerrar carrito"
+              >
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
+              </button>
+            </div>
           </div>
 
           <div id="cartItems" class="cart-items">
@@ -332,7 +366,8 @@
             </p>
 
           </div>
-        </aside>
+          </aside>
+        </div>
 
       </div>
     </main>

@@ -552,6 +552,40 @@ function removeFromCart(productId) {
 }
 
 // ==========================================
+// MODAL DEL CARRITO
+// ==========================================
+
+let cartFocusReturn = null
+
+function openCartModal() {
+  const modal = $('cartModal')
+
+  if (!modal || savingSale) return
+
+  cartFocusReturn = document.activeElement
+  modal.classList.remove('pos-hidden')
+  document.body.classList.add('cart-modal-open')
+
+  const closeButton = $('closeCart')
+  if (closeButton) closeButton.focus()
+}
+
+function closeCartModal() {
+  const modal = $('cartModal')
+
+  if (!modal) return
+
+  modal.classList.add('pos-hidden')
+  document.body.classList.remove('cart-modal-open')
+
+  if (cartFocusReturn && typeof cartFocusReturn.focus === 'function') {
+    cartFocusReturn.focus()
+  }
+
+  cartFocusReturn = null
+}
+
+// ==========================================
 // VACIAR CARRITO
 // ==========================================
 
@@ -645,6 +679,20 @@ function renderCart() {
 
   $('cartCount').textContent =
     `${quantity} unidad${quantity === 1 ? '' : 'es'}`
+
+  // Contador del botón que abre el modal.
+  const cartHeaderCount = $('cartHeaderCount')
+  if (cartHeaderCount) {
+    cartHeaderCount.textContent = String(quantity)
+  }
+
+  const toggleCart = $('toggleCart')
+  if (toggleCart) {
+    toggleCart.setAttribute(
+      'aria-label',
+      `Abrir carrito de venta, ${quantity} unidad${quantity === 1 ? '' : 'es'}`
+    )
+  }
 
   if (!cart.length) {
     container.appendChild(
@@ -1204,6 +1252,7 @@ async function completeSale() {
       'pos-hidden'
     )
 
+    closeCartModal()
     showReceipt(sale)
 
     resetCustomer()
@@ -1407,6 +1456,35 @@ function closeReceipt() {
 document.addEventListener(
   'DOMContentLoaded',
   () => {
+
+    // ABRIR Y CERRAR EL MODAL DEL CARRITO
+    $('toggleCart').addEventListener(
+      'click',
+      openCartModal
+    )
+
+    $('closeCart').addEventListener(
+      'click',
+      closeCartModal
+    )
+
+    $('cartModal').addEventListener(
+      'click',
+      (event) => {
+        if (event.target === $('cartModal')) {
+          closeCartModal()
+        }
+      }
+    )
+
+    document.addEventListener('keydown', (event) => {
+      if (
+        event.key === 'Escape' &&
+        !$('cartModal').classList.contains('pos-hidden')
+      ) {
+        closeCartModal()
+      }
+    })
 
     // BUSCAR PRODUCTOS
     $('searchProducts').addEventListener(

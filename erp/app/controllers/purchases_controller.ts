@@ -311,19 +311,20 @@ const productIds: number[] = [
         updated_at: new Date(),
       })
 
-    await trx.table('erp.stock_movements').insert({
-      product_id: detail.product_id,
-      movement_type: 'ENTRADA',
-      reference_type: 'COMPRA',
-      reference_id: purchaseId,
-      quantity,
-      quantity_change: quantity,
-      stock_before: before,
-      stock_after: after,
-      reason: `Recepción compra ${purchase.purchase_number}`,
-      user_id: userId,
-      created_at: new Date(),
-    })
+    
+await trx.table('erp.stock_movements').insert({
+  product_id: detail.product_id,
+  movement_type: 'ENTRADA',
+  reference_type: 'COMPRA',
+  reference_id: purchaseId,
+  quantity_change: quantity,
+  stock_before: before,
+  stock_after: after,
+  reason: `Recepción compra ${purchase.purchase_number}`,
+  user_id: userId,
+  created_at: new Date(),
+})
+
 
     product.stock = after
   }
@@ -547,7 +548,7 @@ export default class PurchasesController {
             status: row.status,
             count: Number(row.count),
           })),
-          monthlyPurchases: monthlyResult.rows.map((row) => ({
+          monthlyPurchases: monthlyResult.rows.map((row: any) => ({
             month: row.month,
             count: Number(row.purchase_count),
             receivedAmount: row.received_amount,
@@ -560,7 +561,7 @@ export default class PurchasesController {
             status: row.status,
             total: row.total,
           })),
-          reorderSuggestions: reorderRows.rows.map((row) => ({
+          reorderSuggestions: reorderRows.rows.map((row: any) => ({
             productId: row.product_id,
             code: row.code,
             name: row.name,
@@ -871,8 +872,6 @@ export default class PurchasesController {
               return {
                 purchase_id: purchaseId,
                 product_id: link.product_id,
-                product_code: link.code,
-                product_name: link.name,
                 supplier_product_id: item.supplierProductId,
                 quantity: item.quantity,
                 unit_cost: item.unitCost,

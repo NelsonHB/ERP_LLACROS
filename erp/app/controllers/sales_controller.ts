@@ -502,14 +502,13 @@ export default class SalesController {
 
         // Bloquear productos para impedir
         // ventas simultáneas con stock insuficiente.
+        
         const lockedProducts = await trx
           .from('erp.products')
           .select(
             'id',
             'code',
             'name',
-            'category',
-            'cost',
             'stock',
             'sale_price',
             'active'
@@ -517,6 +516,7 @@ export default class SalesController {
           .whereIn('id', productIds)
           .orderBy('id', 'asc')
           .forUpdate()
+
 
         const byId = new Map<string, any>(
           lockedProducts.map((p) => [
@@ -584,8 +584,6 @@ export default class SalesController {
             productId: item.productId,
             code: product.code,
             name: product.name,
-            category: product.category,
-            cost: product.cost,
             quantity: item.quantity,
             priceCents,
             lineCents,
@@ -657,8 +655,6 @@ export default class SalesController {
             sale_number: saleNumber,
             customer_id: customer.id,
             user_id: userId,
-            document_type: 'BOLETA',
-            document_number: null,
             sale_date: now,
             subtotal: asMoney(grossCents),
             discount_amount: asMoney(discountCents),
@@ -681,10 +677,8 @@ export default class SalesController {
               product_id: line.productId,
               product_code: line.code,
               product_name: line.name,
-              category: line.category || 'SIN CATEGORÍA',
               quantity: line.quantity,
               unit_price: asMoney(line.priceCents),
-              unit_cost: asMoney(parseCents(line.cost) ?? 0),
               subtotal: asMoney(line.lineCents),
               created_at: now,
             }))
@@ -720,7 +714,6 @@ export default class SalesController {
               movement_type: 'SALIDA',
               reference_type: 'VENTA',
               reference_id: saleId,
-              quantity: line.quantity,
               quantity_change: -line.quantity,
               stock_before: line.stockBefore,
               stock_after: line.stockAfter,
